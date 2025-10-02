@@ -1,0 +1,507 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    {% if desde_dashboard %}
+    <!-- Vista desde dashboard con búsqueda -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header pb-0">
+                    <h6>Buscar Afiliado</h6>
+                </div>
+                <div class="card-body">
+                    <form method="get">
+                        <div class="input-group">
+                            <input type="text" class="form-control" placeholder="Buscar por nombre, apellido, DNI o número de afiliado" 
+                                   name="q" value="{{ query }}">
+                            <button class="btn btn-primary mb-0" type="submit">Buscar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header pb-0">
+                    <h6>Afiliados</h6>
+                </div>
+                <div class="card-body px-0 pt-0 pb-2">
+                    <div class="table-responsive p-0">
+                        <table class="table align-items-center mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Nombre</th>
+                                    <th class="text-center text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">DNI</th>
+                                    <th class="text-center text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">Saldo</th>
+                                    <th class="text-secondary opacity-7"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in afiliados_con_saldo %}
+                                <tr>
+                                    <td>
+                                        <p class="text-xs font-weight-bold mb-0">{{ item.afiliado.nombre }} {{ item.afiliado.apellido }}</p>
+                                    </td>
+                                    <td class="align-middle text-center">
+                                        <span class="text-secondary text-xs font-weight-bold">{{ item.afiliado.dni }}</span>
+                                    </td>
+                                    <td class="align-middle text-center">
+                                        <span class="text-secondary text-xs font-weight-bold {% if item.saldo < 0 %}text-danger{% endif %}">
+                                            ${{ item.saldo }}
+                                        </span>
+                                    </td>
+                                    <td class="align-middle">
+                                        <a href="{% url 'cuentas:cuentas_afiliado' item.afiliado.id %}" class="text-secondary font-weight-bold text-xs" data-toggle="tooltip" data-original-title="Ver cuentas">
+                                            Ver Cuentas
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center">No se encontraron afiliados</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    {% if afiliados_con_saldo.has_other_pages %}
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination justify-content-center">
+                            {% if afiliados_con_saldo.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ afiliados_con_saldo.previous_page_number }}{% if query %}&q={{ query }}{% endif %}" aria-label="Previous">
+                                    <span aria-hidden="true">&laquo;</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            
+                            {% for i in afiliados_con_saldo.paginator.page_range %}
+                            <li class="page-item {% if afiliados_con_saldo.number == i %}active{% endif %}">
+                                <a class="page-link" href="?page={{ i }}{% if query %}&q={{ query }}{% endif %}">{{ i }}</a>
+                            </li>
+                            {% endfor %}
+                            
+                            {% if afiliados_con_saldo.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ afiliados_con_saldo.next_page_number }}{% if query %}&q={{ query }}{% endif %}" aria-label="Next">
+                                    <span aria-hidden="true">&raquo;</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Vista desde perfil de afiliado -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header pb-0 d-flex justify-content-between align-items-center">
+                    <h5>Cuenta Corriente </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card card-body border">
+                                <h5 class="mb-3">Información del Afiliado</h5>
+                                <h6><strong>Afiliado: </strong> {{ afiliado.nombre }} {{ afiliado.apellido }}</h6>
+                                <p class="mb-1"><strong>DNI:</strong> {{ afiliado.dni }}</p> <br>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card card-body border">
+                                <h6 class="mb-3">Resumen de Cuenta</h6>
+                                <p class="mb-1"><strong>Saldo Total:</strong> 
+                                    <span class="{% if saldo_total < 0 %}text-danger{% endif %}">
+                                        ${{ saldo_total }}
+                                    </span>
+                                </p>
+                                <p class="mb-1"><strong>Órdenes Pendientes:</strong> {{ ordenes_pendientes_count }}</p>
+                                <p class="mb-0">
+                                    {% if request.user.rol == 'admin' or request.user.rol == 'operador' %}
+                                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#pagoModal">
+                                        Registrar Pago
+                                    </button>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filtros por fecha -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6>Filtrar por Fecha</h6>
+                                </div>
+                                <div class="card-body">
+                                    <form method="get" class="row g-3">
+                                        <div class="col-md-4">
+                                            <label for="fecha_inicio" class="form-label">Fecha Inicio</label>
+                                            <input type="date" class="form-control" id="fecha_inicio" name="fecha_inicio" value="{{ fecha_inicio }}">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="fecha_fin" class="form-label">Fecha Fin</label>
+                                            <input type="date" class="form-control" id="fecha_fin" name="fecha_fin" value="{{ fecha_fin }}">
+                                        </div>
+                                        <div class="col-md-4 d-flex align-items-end">
+                                            <button type="submit" class="btn btn-primary me-2">Filtrar</button>
+                                            <a href="{% url 'cuentas:cuentas_afiliado' afiliado.id %}" class="btn btn-secondary">Limpiar</a>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card mb-4">
+                                <div class="card-header pb-0">
+                                    <h6>Movimientos de Cuenta Corriente</h6>
+                                    {% if fecha_inicio and fecha_fin %}
+                                    <p class="text-sm text-muted mb-0">
+                                        Mostrando movimientos desde {{ fecha_inicio }} hasta {{ fecha_fin }}
+                                    </p>
+                                    {% endif %}
+                                </div>
+                                <div class="card-body px-0 pt-0 pb-2">
+                                    <div class="table-responsive p-0">
+                                        <table class="table align-items-center justify-content-center mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">Fecha</th>
+                                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">N° Orden</th>
+                                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">N° Cuota</th>
+                                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Cuotas Pagadas</th>
+                                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Forma de Pago</th>
+                                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Importe</th>
+                                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Saldo</th>
+                                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Recibo</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for cuenta in cuentas %}
+                                                <tr>
+                                                    <td>{{ cuenta.fecha|date:"d/m/Y" }}</td>
+                                                    <td>
+                                                        {% if cuenta.orden %}
+                                                            {{ cuenta.orden.numero_orden }}
+                                                        {% else %}
+                                                            -
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        {% if cuenta.numero_cuota_formateado %}
+                                                            {{ cuenta.numero_cuota_formateado }}
+                                                        {% else %}
+                                                            {{ cuenta.numero_cuota }}
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>{{ cuenta.cantidad_cuotas }}</td>
+                                                    <td>{{ cuenta.get_forma_pago_display }}</td>
+                                                    <td class="text-center">${{ cuenta.importe }}</td>
+                                                    <td class="text-center {% if cuenta.saldo_orden < 0 %}text-danger{% endif %}">
+                                                        ${{ cuenta.saldo_orden }}
+                                                    </td>
+                                                    <td>{{ cuenta.numero_recibo }}</td>
+                                                </tr>
+                                                {% empty %}
+                                                <tr>
+                                                    <td colspan="8" class="text-center">No hay movimientos registrados</td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<!-- Modal para registrar pago -->
+<div class="modal fade" id="pagoModal" tabindex="-1" aria-labelledby="pagoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="pagoModalLabel">Registrar Pago de Cuotas</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="pagoForm">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <input type="hidden" name="afiliado_id" id="afiliadoId" value="{{ afiliado.id }}">
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <label for="ordenSelect" class="form-label">Seleccionar Orden de Compra *</label>
+                            <select class="form-select" id="ordenSelect" name="orden_id" required>
+                                <option value="">-- Seleccione una orden --</option>
+                                {% for orden in ordenes_pendientes %}
+                                <option value="{{ orden.id }}" 
+                                        data-cuotas="{{ orden.cuotas_pendientes }}"
+                                        data-importe="{{ orden.importe_cuota }}"
+                                        data-proxima="{{ orden.proxima_cuota }}">
+                                    {{ orden.numero_orden }} - {{ orden.comercio }} - 
+                                    {{ orden.cuotas_pagadas }}/{{ orden.cuotas }} cuotas pagadas
+                                    (${{ orden.importe_cuota|floatformat:2 }}/cuota)
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    {% if ordenes_pendientes %}
+                    <div id="ordenInfo" class="alert alert-info d-none">
+                        <h6 class="alert-heading">Información de la Orden</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>Cuotas pendientes:</strong> <span id="infoCuotasPendientes">0</span>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Importe por cuota:</strong> $<span id="infoImporteCuota">0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="cuotasInput" class="form-label">Cuotas a pagar *</label>
+                            <input type="number" class="form-control" id="cuotasInput" name="cuotas_a_pagar" 
+                                   value="1" min="1" max="1" required readonly
+                                   style="background-color: #f8f9fa;">
+                            <small class="form-text text-muted">Máximo: <span id="maxCuotas">0</span> cuotas disponibles</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Importe total a pagar</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="text" class="form-control fw-bold fs-5" id="importeTotalDisplay" 
+                                       value="0.00" readonly style="background-color: #e9ecef;">
+                            </div>
+                            <input type="hidden" id="importeTotalReal" name="importe" value="0">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="formaPagoSelect" class="form-label">Forma de Pago *</label>
+                            <select class="form-select" id="formaPagoSelect" name="forma_pago" required>
+                                <option value="">-- Seleccionar forma de pago --</option>
+                                <option value="efectivo">Efectivo</option>
+                                <option value="transferencia">Transferencia</option>
+                                <option value="debito">Débito Automático</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="movimientoInput" class="form-label">Concepto del pago *</label>
+                            <input type="text" class="form-control" id="movimientoInput" name="movimiento" required 
+                                   placeholder="Ej: Pago de cuotas">
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-warning">
+                        No hay órdenes pendientes de pago.
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    {% if ordenes_pendientes %}
+                    <button type="submit" class="btn btn-primary">Registrar Pago</button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Primero verificar que jQuery esté cargado -->
+<script>
+// Verificar si jQuery está cargado
+if (typeof jQuery === 'undefined') {
+    console.error('jQuery no está cargado. Cargando desde CDN...');
+    document.write('<script src="https://code.jquery.com/jquery-3.6.0.min.js"><\/script>');
+}
+</script>
+
+<script>
+// Esperar a que jQuery esté disponible
+function checkJQuery(callback) {
+    if (window.jQuery) {
+        callback(jQuery);
+    } else {
+        setTimeout(function() { checkJQuery(callback); }, 100);
+    }
+}
+
+checkJQuery(function($) {
+    console.log('jQuery cargado correctamente');
+    
+    $(document).ready(function() {
+        console.log('Iniciando formulario de pago...');
+        
+        let importePorCuota = 0;
+        let maximoCuotas = 0;
+        
+        // Debug: mostrar información de las órdenes
+        console.log('Órdenes en el select:');
+        $('#ordenSelect option').each(function() {
+            if ($(this).val()) {  // ← Agregar paréntesis
+                console.log('Opción:', $(this).val(), '-', $(this).text());
+                console.log('  data-cuotas:', $(this).data('cuotas'));
+                console.log('  data-importe:', $(this).data('importe'));
+            }
+        })
+        
+        // Cuando se selecciona una orden
+        $('#ordenSelect').change(function() {
+            const selected = $(this).find('option:selected');
+            const ordenId = $(this).val();
+            
+            console.log('Orden seleccionada ID:', ordenId);
+            
+            if (!ordenId) {
+                resetForm();
+                return;
+            }
+            
+            // Obtener datos de los atributos data
+            const cuotas = parseInt(selected.data('cuotas')) || 0;
+            const importe = parseFloat(selected.data('importe')) || 0;
+            
+            console.log('Datos obtenidos - Cuotas:', cuotas, 'Importe:', importe);
+            
+            if (cuotas > 0 && importe > 0) {
+                importePorCuota = importe;
+                maximoCuotas = cuotas;
+                
+                // Habilitar y actualizar el input de cuotas
+                $('#cuotasInput')
+                    .attr('max', maximoCuotas)
+                    .val(1)
+                    .prop('readonly', false)
+                    .prop('disabled', false);
+                
+                $('#maxCuotas').text(maximoCuotas);
+                $('#infoCuotasPendientes').text(cuotas);
+                $('#infoImporteCuota').text(importe.toFixed(2));
+                $('#ordenInfo').removeClass('d-none');
+                
+                // Calcular total
+                calcularTotal();
+                
+            } else {
+                console.error('Datos inválidos obtenidos');
+                resetForm();
+            }
+        });
+        
+        // Cuando cambia el número de cuotas
+        $('#cuotasInput').on('input change', function() {
+            calcularTotal();
+        });
+        
+        // Función para calcular el total
+        function calcularTotal() {
+            let cuotas = parseInt($('#cuotasInput').val()) || 1;
+            
+            // Validar que no exceda el máximo
+            if (cuotas > maximoCuotas) {
+                cuotas = maximoCuotas;
+                $('#cuotasInput').val(maximoCuotas);
+            }
+            
+            if (cuotas < 1) {
+                cuotas = 1;
+                $('#cuotasInput').val(1);
+            }
+            
+            const total = importePorCuota * cuotas;
+            $('#importeTotalDisplay').val(total.toFixed(2));
+            $('#importeTotalReal').val(total);
+            
+            console.log('Total calculado:', total, 'por', cuotas, 'cuotas');
+        }
+        
+        // Resetear formulario
+        function resetForm() {
+            importePorCuota = 0;
+            maximoCuotas = 0;
+            
+            $('#cuotasInput')
+                .val(1)
+                .attr('max', 1)
+                .prop('readonly', true)
+                .prop('disabled', true);
+            
+            $('#maxCuotas').text('0');
+            $('#importeTotalDisplay').val('0.00');
+            $('#importeTotalReal').val('0');
+            $('#ordenInfo').addClass('d-none');
+        }
+        
+        // Enviar formulario
+        $('#pagoForm').submit(function(e) {
+            e.preventDefault();
+            
+            if (validarFormulario()) {
+                const btn = $(this).find('button[type="submit"]');
+                btn.prop('disabled', true).text('Procesando...');
+                
+                $.ajax({
+                    url: '{% url "cuentas:registrar_pago" %}',
+                    type: 'POST',
+                    data: $(this).serialize(),
+                    success: function(response) {
+                        if (response.success) {
+                            alert('Pago registrado exitosamente!');
+                            $('#pagoModal').modal('hide');
+                            location.reload();
+                        } else {
+                            alert('Error: ' + response.error);
+                            btn.prop('disabled', false).text('Registrar Pago');
+                        }
+                    },
+                    error: function() {
+                        alert('Error de conexión');
+                        btn.prop('disabled', false).text('Registrar Pago');
+                    }
+                });
+            }
+        });
+        
+        // Validar formulario
+        function validarFormulario() {
+            // ... (código de validación igual)
+            return true;
+        }
+        
+        // Inicializar
+        resetForm();
+        console.log('Formulario de pago inicializado');
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Nueva Orden - {{ afiliado.nombre }} {{ afiliado.apellido }}</h1>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Datos de la Orden</h6>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-row">
+                    <!-- Comercio -->
+                    <div class="form-group">
+                        <label>{{ form.comercio.label }}</label>
+                        {{ form.comercio }}
+                    </div>
+
+                    <!-- Monto Total -->
+                    <div class="form-group">
+                        <label>{{ form.monto_total.label }}</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text">$</span>
+                            </div>
+                            {{ form.monto_total }}
+                        </div>
+                    </div>
+
+                    <!-- Cuotas -->
+                    <div class="form-group">
+                        <label>{{ form.cuotas.label }}</label>
+                        {{ form.cuotas }}
+                    </div>
+
+                    <!-- Fecha Vencimiento -->
+                    <div class="form-group">
+                        <label>{{ form.fecha_vencimiento.label }}</label>
+                        {{ form.fecha_vencimiento }}
+                    </div>
+
+                    <!-- Descripción -->
+                    <div class="form-group">
+                        <label>{{ form.descripcion.label }}</label>
+                        {{ form.descripcion }}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

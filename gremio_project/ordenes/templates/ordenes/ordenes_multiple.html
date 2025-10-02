@@ -1,0 +1,179 @@
+{% extends "dashboard/base.html" %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Crear Orden Múltiple</h2>
+        <a href="{% url 'ordenes:ordenes_generica' %}" class="btn btn-secondary">
+            ← Volver a Órdenes
+        </a>
+    </div>
+
+    <!-- Mostrar errores del formulario -->
+    {% if form.errors %}
+    <div class="alert alert-danger">
+        <strong>Errores en el formulario:</strong>
+        <ul>
+            {% for field in form %}
+                {% for error in field.errors %}
+                    <li>{{ field.label }}: {{ error }}</li>
+                {% endfor %}
+            {% endfor %}
+            {% for error in form.non_field_errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <!-- Tarjeta de Afiliados Seleccionados -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Afiliados Seleccionados</h5>
+            <button type="button" class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#seleccionModal">
+                <i class="fas fa-plus"></i> Seleccionar Afiliados
+            </button>
+        </div>
+        <div class="card-body">
+            {% if afiliados %}
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    {% for afiliado in afiliados %}
+                    <span class="badge bg-primary p-2">
+                        {{ afiliado.nombre }} {{ afiliado.apellido }} - {{ afiliado.numero_afiliado }}
+                        <button type="button" class="btn-close btn-close-white ms-2" 
+                                onclick="removerAfiliado({{ afiliado.id }})"></button>
+                    </span>
+                    {% endfor %}
+                </div>
+                <p class="mb-0"><strong>Total:</strong> {{ total_afiliados }} afiliados seleccionados</p>
+            {% else %}
+                <p class="text-muted mb-0">No hay afiliados seleccionados. Haz clic en "Seleccionar Afiliados" para agregar.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Formulario de Orden (SOLO se muestra si hay afiliados) -->
+    {% if afiliados %}
+    <div class="card">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">Datos de la Orden (aplicará a todos los afiliados)</h5>
+        </div>
+        <div class="card-body">
+            <form method="post" action="{% url 'ordenes:crear_ordenes_multiples' %}">
+                {% csrf_token %}
+                
+                <div class="row">
+                    <!-- Comercio -->
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.comercio.label }}</label>
+                        {{ form.comercio }}
+                    </div>
+
+                    <!-- Monto Total -->
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.monto_total.label }}</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" 
+                                   name="{{ form.monto_total.name }}" 
+                                   id="{{ form.monto_total.id_for_label }}" 
+                                   value="{{ form.monto_total.value|default:'' }}" 
+                                   step="0.01" 
+                                   min="0" 
+                                   class="form-control" 
+                                   required>
+                        </div>
+                    </div>
+
+                    <!-- Cuotas -->
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.cuotas.label }}</label>
+                        {{ form.cuotas }}
+                    </div>
+
+                    <!-- Fecha Vencimiento -->
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.fecha_vencimiento.label }}</label>
+                        <input type="date" 
+                               name="{{ form.fecha_vencimiento.name }}" 
+                               id="{{ form.fecha_vencimiento.id_for_label }}" 
+                               value="{{ form.fecha_vencimiento.value|date:'Y-m-d' }}" 
+                               class="form-control" 
+                               required>
+                    </div>
+
+                    <!-- Descripción -->
+                    <div class="col-12 mb-3">
+                        <label class="form-label">{{ form.descripcion.label }}</label>
+                        <textarea name="{{ form.descripcion.name }}" 
+                                  id="{{ form.descripcion.id_for_label }}" 
+                                  class="form-control" 
+                                  rows="3" 
+                                  required>{{ form.descripcion.value|default:'' }}</textarea>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-success btn-lg">
+                        <i class="fas fa-save"></i> Crear {{ total_afiliados }} Órdenes
+                    </button>
+                    <button type="button" class="btn btn-outline-danger" onclick="limpiarSeleccion()">
+                        <i class="fas fa-trash"></i> Limpiar Selección
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal de Selección -->
+<div class="modal fade" id="seleccionModal" tabindex="-1" aria-labelledby="seleccionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            {% include 'ordenes/modals/seleccionar_afiliados.html' %}
+        </div>
+    </div>
+</div>
+
+<script>
+// Función para remover afiliado
+function removerAfiliado(afiliadoId) {
+    if (confirm('¿Estás seguro de que quieres remover este afiliado?')) {
+        fetch('{% url "ordenes:remover_afiliado" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ afiliado_id: afiliadoId })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+}
+
+// Función para limpiar selección
+function limpiarSeleccion() {
+    if (confirm('¿Estás seguro de que quieres limpiar toda la selección?')) {
+        fetch('{% url "ordenes:limpiar_seleccion" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

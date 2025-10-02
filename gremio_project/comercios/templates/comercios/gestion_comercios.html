@@ -1,0 +1,256 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block title %}Gestión de Comercios - Sistema Gremio{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Gestión de Comercios</h1>
+        <button class="btn btn-primary" data-toggle="modal" data-target="#comercioModal">
+            <i class="fas fa-plus"></i> Nuevo Comercio
+        </button>
+    </div>
+
+    <!-- Filtros -->
+    <!-- <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Filtros</h6>
+        </div>
+        <div class="card-body">
+            <form method="get" class="form-inline">
+                <div class="form-group mr-3 mb-2">
+                    <label for="tipo" class="mr-2">Tipo:</label>
+                    <select name="tipo" id="tipo" class="form-control">
+                        <option value="">Todos</option>
+                        {% for valor, nombre in tipos %}
+                        <option value="{{ valor }}" {% if request.GET.tipo == valor %}selected{% endif %}>
+                            {{ nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group mr-3 mb-2">
+                    <label for="q" class="mr-2">Buscar:</label>
+                    <input type="text" name="q" id="q" class="form-control" 
+                           placeholder="Código o nombre" value="{{ request.GET.q }}">
+                </div>
+                <button type="submit" class="btn btn-primary mb-2">
+                    <i class="fas fa-filter"></i> Filtrar
+                </button>
+                <a href="{% url 'comercios:gestion_comercios' %}" class="btn btn-secondary mb-2 ml-2">
+                    <i class="fas fa-sync"></i> Limpiar
+                </a>
+            </form>
+        </div>
+    </div> -->
+
+    <!-- Tabla de Comercios -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Lista de Comercios</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered" width="100%" cellspacing="0">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Nombre</th>
+                            <th>Desde</th>
+                            <th>Hasta</th>
+                            <th>Tipo</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for comercio in comercios %}
+                        <tr>
+                            <td>{{ comercio.codigo }}</td>
+                            <td>{{ comercio.nombre }}</td>
+                            <td>{{ comercio.fecha_inicio|date:"d/m/Y" }}</td>
+                            <td>
+                                {% if comercio.fecha_final %}
+                                    {{ comercio.fecha_final|date:"d/m/Y" }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                            <td>{{ comercio.get_tipo_display }}</td>
+                            <td>
+                                <button class="btn btn-sm btn-primary editar-comercio" 
+                                        data-id="{{ comercio.id }}" title="Editar">
+                                    <i class="fas fa-edit">Editar</i>
+                                </button>
+                                <button class="btn btn-sm btn-danger eliminar-comercio" 
+                                        data-id="{{ comercio.id }}" title="Eliminar">
+                                    <i class="fas fa-trash">Eliminar</i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center">No hay comercios registrados</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Crear/Editar Comercio -->
+<div class="modal fade" id="comercioModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Nuevo Comercio</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="comercioForm">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <input type="hidden" id="comercio_id" name="comercio_id" value="">
+                    
+                    <div class="form-group">
+                        <label for="id_codigo">Código *</label>
+                        {{ form.codigo }}
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="id_nombre">Nombre *</label>
+                        {{ form.nombre }}
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="id_fecha_inicio">Desde *</label>
+                                {{ form.fecha_inicio }}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="id_fecha_final">Hasta</label>
+                                {{ form.fecha_final }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="id_tipo">Tipo *</label>
+                        {{ form.tipo }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmación de Eliminación -->
+<div class="modal fade" id="confirmModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirmar Eliminación</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p>¿Está seguro de que desea eliminar este comercio?</p>
+                <p id="comercioInfo"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="confirmDelete">Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Abrir modal para nuevo comercio
+    $('[data-target="#comercioModal"]').click(function() {
+        $('#modalTitle').text('Nuevo Comercio');
+        $('#comercioForm')[0].reset();
+        $('#comercio_id').val('');
+        $('#comercioModal').modal('show');
+    });
+
+    // Abrir modal para editar comercio
+    $('.editar-comercio').click(function() {
+        var comercioId = $(this).data('id');
+        
+        $.get('{% url "comercios:get_comercio_data" 0 %}'.replace('0', comercioId), function(data) {
+            $('#modalTitle').text('Editar Comercio');
+            $('#comercio_id').val(data.id);
+            $('#id_codigo').val(data.codigo);
+            $('#id_nombre').val(data.nombre);
+            $('#id_fecha_inicio').val(data.fecha_inicio);
+            $('#id_fecha_final').val(data.fecha_final);
+            $('#id_tipo').val(data.tipo);
+            $('#comercioModal').modal('show');
+        });
+    });
+
+    // Enviar formulario de crear/editar
+    $('#comercioForm').submit(function(e) {
+        e.preventDefault();
+        
+        $.ajax({
+            url: '{% url "comercios:crear_editar_comercio" %}',
+            type: 'POST',
+            data: $(this).serialize(),
+            success: function(response) {
+                if (response.success) {
+                    $('#comercioModal').modal('hide');
+                    location.reload();
+                } else {
+                    alert('Error: ' + JSON.stringify(response.errors));
+                }
+            }
+        });
+    });
+
+    // Abrir modal de confirmación de eliminación
+    var comercioToDelete = null;
+    $('.eliminar-comercio').click(function() {
+        comercioToDelete = $(this).data('id');
+        var comercioNombre = $(this).closest('tr').find('td:eq(1)').text();
+        $('#comercioInfo').text('Comercio: ' + comercioNombre);
+        $('#confirmModal').modal('show');
+    });
+
+    // Confirmar eliminación
+    $('#confirmDelete').click(function() {
+        $.ajax({
+            url: '{% url "comercios:eliminar_comercio" %}',
+            type: 'POST',
+            data: {
+                'comercio_id': comercioToDelete,
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    $('#confirmModal').modal('hide');
+                    location.reload();
+                } else {
+                    alert('Error al eliminar el comercio');
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

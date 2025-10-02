@@ -1,0 +1,102 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block title %}Detalle de Actividad - {{ log.id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header pb-0">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6>Detalle de Actividad</h6>
+                        <a href="{% url 'logs:lista_logs' %}" class="btn btn-sm btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Volver
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-control-label">ID:</label>
+                                <p class="form-control">{{ log.id }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-control-label">Fecha y Hora:</label>
+                                <p class="form-control">{{ log.fecha_hora|date:"d/m/Y H:i:s" }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-control-label">Usuario:</label>
+                                <p class="form-control">
+                                    {% if log.usuario %}
+                                        {{ log.usuario.username }}
+                                    {% else %}
+                                        <span class="text-muted">Usuario eliminado</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-control-label">Acción:</label>
+                                <p class="form-control">
+                                    <span class="badge 
+                                        {% if log.accion == 'creacion' %}bg-success
+                                        {% elif log.accion == 'edicion' %}bg-info
+                                        {% elif log.accion == 'eliminacion' %}bg-danger
+                                        {% elif log.accion == 'login' %}bg-primary
+                                        {% elif log.accion == 'logout' %}bg-secondary
+                                        {% elif log.accion == 'pago' %}bg-warning
+                                        {% endif %}">
+                                        {{ log.get_accion_display }}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if log.afiliado_afectado %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-control-label">Afiliado Afectado:</label>
+                                <p class="form-control">{{ log.afiliado_afectado }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if log.orden_afectada %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-control-label">Orden Afectada:</label>
+                                <p class="form-control">{{ log.orden_afectada }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label class="form-control-label">Descripción:</label>
+                                <textarea class="form-control" rows="6" readonly>{{ log.descripcion }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

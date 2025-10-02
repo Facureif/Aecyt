@@ -1,0 +1,141 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Vista desde dashboard con búsqueda (similar a cuentas corrientes) -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header pb-0">
+                    <h6>Buscar Afiliado</h6>
+                </div>
+                <div class="card-body">
+                    <form method="get">
+                        <a href="{% url 'ordenes:ordenes_multiple' %}" class="btn btn-primary mb-3">
+                            <i class="fas fa-users"></i> Crear Orden Múltiple
+                        </a>
+                        <div class="input-group">
+                            <input type="text" class="form-control" placeholder="Buscar por nombre, apellido, DNI o número de afiliado" 
+                                   name="q" value="{{ query }}">
+                            <button class="btn btn-primary mb-0" type="submit">Buscar</button>
+                        </div>
+                        <!-- Modal container -->
+                        <div class="modal fade" id="seleccionModal" tabindex="-1" aria-labelledby="seleccionModalLabel" aria-hidden="true">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <!-- El contenido se cargará via HTMX -->
+                                </div>
+                            </div>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header pb-0">
+                    <h6>Afiliados</h6>
+                </div>
+                <div class="card-body px-0 pt-0 pb-2">
+                    <div class="table-responsive p-0">
+                        <table class="table align-items-center mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Nombre</th>
+                                    <th class="text-center text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">DNI</th>
+                                    <th class="text-center text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">N° Afiliado</th>
+                                    <th class="text-secondary opacity-7"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for afiliado in afiliados %}
+                                <tr>
+                                    <td>
+                                        <p class="text-xs font-weight-bold mb-0">{{ afiliado.nombre }} {{ afiliado.apellido }}</p>
+                                    </td>
+                                    <td class="align-middle text-center">
+                                        <span class="text-secondary text-xs font-weight-bold">{{ afiliado.dni }}</span>
+                                    </td>
+                                    <td class="align-middle text-center">
+                                        <span class="text-secondary text-xs font-weight-bold">{{ afiliado.numero_afiliado }}</span>
+                                    </td>
+                                    <td class="align-middle">
+                                        <a href="{% url 'ordenes:ordenes_afiliado' afiliado.id %}" class="text-secondary font-weight-bold text-xs" data-toggle="tooltip" data-original-title="Ver órdenes">
+                                            Ver Órdenes
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center">No se encontraron afiliados</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    {% if afiliados.has_other_pages %}
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination justify-content-center">
+                            {% if afiliados.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ afiliados.previous_page_number }}{% if query %}&q={{ query }}{% endif %}" aria-label="Previous">
+                                    <span aria-hidden="true">&laquo;</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            
+                            {% for i in afiliados.paginator.page_range %}
+                            <li class="page-item {% if afiliados.number == i %}active{% endif %}">
+                                <a class="page-link" href="?page={{ i }}{% if query %}&q={{ query }}{% endif %}">{{ i }}</a>
+                            </li>
+                            {% endfor %}
+                            
+                            {% if afiliados.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ afiliados.next_page_number }}{% if query %}&q={{ query }}{% endif %}" aria-label="Next">
+                                    <span aria-hidden="true">&raquo;</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('seleccionModal').addEventListener('show.bs.modal', function () {
+    // Mostrar loading
+    this.querySelector('.modal-content').innerHTML = `
+        <div class="text-center p-5">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+        </div>`;
+    
+    // Cargar contenido con fetch
+    fetch('{% url "ordenes:seleccionar_afiliados_modal" %}')
+        .then(response => response.text())
+        .then(html => {
+            this.querySelector('.modal-content').innerHTML = html;
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            this.querySelector('.modal-content').innerHTML = `
+                <div class="modal-body">
+                    <div class="alert alert-danger">Error al cargar</div>
+                </div>`;
+        });
+});
+</script>
+{% endblock %}

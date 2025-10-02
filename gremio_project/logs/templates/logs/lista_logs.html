@@ -1,0 +1,177 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block title %}Registro de Actividades{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header pb-0">
+                    <h6>Registro de Actividades</h6>
+                    <p class="text-sm mb-0">
+                        Historial de acciones realizadas en el sistema
+                    </p>
+                </div>
+                <div class="card-body px-0 pt-0 pb-2">
+                    <!-- Filtros -->
+                    <div class="p-3">
+                        <form method="get" class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label">Acción</label>
+                                <select name="accion" class="form-select">
+                                    <option value="">Todas las acciones</option>
+                                    {% for valor, nombre in acciones %}
+                                        <option value="{{ valor }}" {% if filtros.accion == valor %}selected{% endif %}>
+                                            {{ nombre }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Usuario</label>
+                                <input type="text" name="usuario" class="form-control" 
+                                       placeholder="Buscar usuario..." value="{{ filtros.usuario }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Desde</label>
+                                <input type="date" name="fecha_desde" class="form-control" 
+                                       value="{{ filtros.fecha_desde }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Hasta</label>
+                                <input type="date" name="fecha_hasta" class="form-control" 
+                                       value="{{ filtros.fecha_hasta }}">
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-filter"></i> Filtrar
+                                </button>
+                                <a href="{% url 'logs:lista_logs' %}" class="btn btn-secondary">
+                                    <i class="fas fa-times"></i> Limpiar
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Tabla de logs -->
+                    <div class="table-responsive p-0">
+                        <table class="table align-items-center mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">
+                                        Usuario
+                                    </th>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">
+                                        Acción
+                                    </th>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">
+                                        Fecha/Hora
+                                    </th>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">
+                                        Descripción
+                                    </th>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">
+                                        Acciones
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in page_obj %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex px-2 py-1">
+                                            <div class="d-flex flex-column justify-content-center">
+                                                <h6 class="mb-0 text-sm">
+                                                    {% if log.usuario %}
+                                                        {{ log.usuario.username }}
+                                                    {% else %}
+                                                        <span class="text-muted">Usuario eliminado</span>
+                                                    {% endif %}
+                                                </h6>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-sm 
+                                            {% if log.accion == 'creacion' %}bg-success
+                                            {% elif log.accion == 'edicion' %}bg-info
+                                            {% elif log.accion == 'eliminacion' %}bg-danger
+                                            {% elif log.accion == 'login' %}bg-primary
+                                            {% elif log.accion == 'logout' %}bg-secondary
+                                            {% elif log.accion == 'pago' %}bg-warning
+                                            {% endif %}">
+                                            {{ log.get_accion_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="text-secondary text-xs font-weight-bold">
+                                            {{ log.fecha_hora|date:"d/m/Y H:i" }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <p class="text-xs text-secondary mb-0">
+                                            {{ log.descripcion|truncatewords:10 }}
+                                        </p>
+                                    </td>
+                                    <td class="align-middle">
+                                        <a href="{% url 'logs:detalle_log' log.id %}" 
+                                           class="btn btn-sm btn-outline-info">
+                                            <i class="fas fa-eye"></i> Ver
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4">
+                                        <p class="text-muted">No se encontraron registros</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Paginación -->
+                    {% if page_obj.has_other_pages %}
+                    <nav class="d-flex justify-content-center mt-4">
+                        <ul class="pagination">
+                            {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                                    &laquo;
+                                </a>
+                            </li>
+                            {% endif %}
+
+                            {% for num in page_obj.paginator.page_range %}
+                                {% if page_obj.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                                {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                                        {{ num }}
+                                    </a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+
+                            {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                                    &raquo;
+                                </a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

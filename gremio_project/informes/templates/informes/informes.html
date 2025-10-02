@@ -1,0 +1,181 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block title %}Informes de Afiliados{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1 class="mb-4">Informes de Afiliados</h1>
+    
+    <!-- Filtros -->
+    <div class="card mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">Filtros</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label for="fecha_inicio" class="form-label">Fecha Inicio</label>
+                    <input type="date" class="form-control" id="fecha_inicio" name="fecha_inicio" value="{{ fecha_inicio }}">
+                </div>
+                <div class="col-md-4">
+                    <label for="fecha_fin" class="form-label">Fecha Fin</label>
+                    <input type="date" class="form-control" id="fecha_fin" name="fecha_fin" value="{{ fecha_fin }}">
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">Filtrar</button>
+                    <a href="{% url 'informes:informes_afiliados' %}" class="btn btn-secondary">Limpiar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Afiliados con más órdenes de compra activas -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Afiliados con más órdenes de compra activas</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Afiliado</th>
+                            <th>Número de Afiliado</th>
+                            <th>Cantidad de Órdenes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for afiliado in afiliados_mas_ordenes %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ afiliado.nombre }} {{ afiliado.apellido }}</td>
+                            <td>{{ afiliado.numero_afiliado }}</td>
+                            <td>{{ afiliado.num_ordenes }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center">No hay datos disponibles</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Órdenes de compra más grandes (mayor monto) -->
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">Órdenes de compra con mayor monto</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Número de Orden</th>
+                            <th>Afiliado</th>
+                            <th>Comercio</th>
+                            <th>Monto Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for orden in ordenes_mas_grandes %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ orden.numero_orden }}</td>
+                            <td>{{ orden.afiliado.nombre }} {{ orden.afiliado.apellido }}</td>
+                            <td>{{ orden.comercio.nombre }}</td>
+                            <td>${{ orden.monto_total }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center">No hay datos disponibles</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Órdenes de compra con más cuotas -->
+    <div class="card mb-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">Órdenes de compra con más cuotas</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Número de Orden</th>
+                            <th>Afiliado</th>
+                            <th>Comercio</th>
+                            <th>Cantidad de Cuotas</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for orden in ordenes_mas_cuotas %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ orden.numero_orden }}</td>
+                            <td>{{ orden.afiliado.nombre }} {{ orden.afiliado.apellido }}</td>
+                            <td>{{ orden.comercio.nombre }}</td>
+                            <td>{{ orden.cuotas }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center">No hay datos disponibles</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Próximos vencimientos -->
+    <div class="card mb-4">
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0">Próximos vencimientos (próximos 7 días)</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Número de Orden</th>
+                            <th>Afiliado</th>
+                            <th>Comercio</th>
+                            <th>Fecha de Vencimiento</th>
+                            <th>Monto Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for orden in proximos_vencimientos %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ orden.numero_orden }}</td>
+                            <td>{{ orden.afiliado.nombre }} {{ orden.afiliado.apellido }}</td>
+                            <td>{{ orden.comercio.nombre }}</td>
+                            <td>{{ orden.fecha_vencimiento }}</td>
+                            <td>${{ orden.monto_total }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center">No hay vencimientos próximos</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

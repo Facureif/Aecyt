@@ -1,0 +1,126 @@
+<div class="modal-header">
+    <h5 class="modal-title" id="seleccionModalLabel">Seleccionar Afiliados</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body" id="modalSeleccionBody">
+    <!-- El contenido se cargará dinámicamente -->
+    <div class="text-center p-3">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+    </div>
+</div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+    <button type="button" class="btn btn-primary" id="guardarSeleccionBtn">Guardar Selección</button>
+</div>
+
+<script>
+// Cargar contenido del modal al abrirse
+document.addEventListener('DOMContentLoaded', function() {
+    // Cargar contenido inicial del modal
+    cargarContenidoModal('{% url "ordenes:seleccionar_afiliados_modal" %}');
+    
+    // Asignar evento al botón de guardar
+    document.getElementById('guardarSeleccionBtn').addEventListener('click', guardarSeleccion);
+});
+
+// Función para cargar contenido del modal
+function cargarContenidoModal(url) {
+    fetch(url, {
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.text())
+    .then(html => {
+        document.getElementById('modalSeleccionBody').innerHTML = html;
+        inicializarEventosModal();
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        document.getElementById('modalSeleccionBody').innerHTML = `
+            <div class="alert alert-danger">
+                Error al cargar el contenido del modal
+            </div>`;
+    });
+}
+
+// Inicializar eventos dentro del modal
+function inicializarEventosModal() {
+    // Seleccionar/deseleccionar todos
+    const selectAll = document.getElementById('selectAll');
+    if (selectAll) {
+        selectAll.addEventListener('change', function() {
+            const checkboxes = document.querySelectorAll('input[name="afiliados_seleccionados"]');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+        });
+    }
+    
+    // Manejar el formulario de búsqueda
+    const searchForm = document.getElementById('searchForm');
+    if (searchForm) {
+        searchForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const query = this.querySelector('input[name="q"]').value;
+            const url = '{% url "ordenes:seleccionar_afiliados_modal" %}?q=' + encodeURIComponent(query);
+            
+            fetch(url, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.text())
+            .then(html => {
+                document.getElementById('modalSeleccionBody').innerHTML = html;
+                inicializarEventosModal();
+            });
+        });
+    }
+    
+    // Manejar la paginación
+    const paginationLinks = document.querySelectorAll('.pagination a');
+    paginationLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const url = this.getAttribute('href');
+            cargarContenidoModal(url);
+        });
+    });
+}
+
+// Función para guardar la selección
+function guardarSeleccion() {
+    const formData = new FormData();
+    const checkboxes = document.querySelectorAll('input[name="afiliados_seleccionados"]:checked');
+    
+    checkboxes.forEach(checkbox => {
+        formData.append('afiliados_seleccionados', checkbox.value);
+    });
+    
+    fetch('{% url "ordenes:guardar_afiliados_seleccionados" %}', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Cerrar el modal y recargar la página
+            const modal = bootstrap.Modal.getInstance(document.getElementById('seleccionModal'));
+            modal.hide();
+            location.reload();
+        } else {
+            alert('Error al guardar la selección: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error al guardar la selección');
+    });
+}
+</script>

@@ -1,0 +1,297 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block title %}Dashboard - Sistema Gremio{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-3 mb-4">
+            <div class="list-group">
+                <a href="#" class="list-group-item list-group-item-action active">
+                    Dashboard
+                </a>
+                <a href="{% url 'afiliados:listado' %}" class="list-group-item list-group-item-action">
+                    Afiliados
+                </a>
+                <a href="{% url 'ordenes:ordenes_generica' %}" class="list-group-item list-group-item-action">
+                    Órdenes de Compras
+                </a>
+                <a href="{% url 'cuentas:cuentas_dashboard' %}" class="list-group-item list-group-item-action">
+                    Cuenta Corrientes
+                </a>
+                
+                <!-- Dropdown de Administración -->
+                <div class="dropdown">
+                    <button class="list-group-item list-group-item-action dropdown-toggle" type="button" 
+                            id="adminDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        Administración
+                    </button>
+                    <ul class="dropdown-menu" aria-labelledby="adminDropdown">
+                        <li><a class="dropdown-item" href="{% url 'ordenes:ordenes_multiple' %}">Ordenes Multiples</a></li>
+                        <li><a class="dropdown-item" href="{% url 'logs:lista_logs' %}">Logs</a></li>
+                        <li><a class="dropdown-item" href="{% url 'informes:informes_afiliados' %}">Informes</a></li>
+                        <!-- <li><a class="dropdown-item" href="#">Backups</a></li>
+                        <li><a class="dropdown-item" href="#">Generar PDF</a></li> -->
+                        <li><a class="dropdown-item" href="{% url 'comercios:gestion_comercios' %}">Comercios</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Tarjetas de estadísticas rápidas -->
+            <div class="mt-4">
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body text-center p-3">
+                        <h6 class="text-muted mb-1">Total Afiliados</h6>
+                        <h4 class="mb-0">{{ total_afiliados }}</h4>
+                    </div>
+                </div>
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body text-center p-3">
+                        <h6 class="text-muted mb-1">Órdenes Pendientes</h6>
+                        <h4 class="mb-0 text-warning">{{ ordenes_pendientes }}</h4>
+                    </div>
+                </div>
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body text-center p-3">
+                        <h6 class="text-muted mb-1">Órdenes Morosas</h6>
+                        <h4 class="mb-0 text-danger">{{ ordenes_morosas }}</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contenido principal -->
+        <div class="col-md-9">
+            <!-- Balance Mensual -->
+            <div class="card mb-4 border-0 shadow-sm">
+                <div class="card-body p-3">
+                    <h5 class="card-title text-muted mb-2">Balance Mensual ({{ mes_actual }})</h5>
+                    <h2 class="mb-0">${{ balance_mensual|floatformat:2 }}</h2>
+                    <small class="text-muted" id="ultima-actualizacion">
+                        Última actualización: {{ ahora|date:"H:i:s" }}
+                    </small>
+                </div>
+            </div>
+
+            <!-- Últimas Transacciones (órdenes) -->
+            <div class="card mb-4 border-0 shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Últimas Órdenes de Compra</h5>
+                    <span class="badge bg-primary">{{ ultimas_ordenes|length }}</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>N° Orden</th>
+                                    <th>Afiliado</th>
+                                    <th>Comercio</th>
+                                    <th>Monto</th>
+                                    <th>Estado</th>
+                                    <th>Fecha</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for orden in ultimas_ordenes %}
+                                <tr>
+                                    <td><strong>{{ orden.numero_orden }}</strong></td>
+                                    <td>{{ orden.afiliado.nombre }} {{ orden.afiliado.apellido }}</td>
+                                    <td>{{ orden.comercio.nombre }}</td>
+                                    <td>${{ orden.monto_total|floatformat:2 }}</td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if orden.estado == 'pendiente' %}bg-warning
+                                            {% elif orden.estado == 'pagado' %}bg-success
+                                            {% elif orden.estado == 'cancelado' %}bg-secondary
+                                            {% elif orden.estado == 'moroso' %}bg-danger
+                                            {% else %}bg-info{% endif %}">
+                                            {{ orden.get_estado_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ orden.fecha_creacion|date:"d/m/Y" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-4 text-muted">
+                                        No hay órdenes recientes
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Últimas Transacciones (Cuentas Corrientes) -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Últimos Pagos (Cuentas Corrientes)</h5>
+                    <span class="badge bg-success">{{ ultimos_pagos|length }}</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>N° Cuenta</th>
+                                    <th>N° Orden</th>
+                                    <th>Afiliado</th>
+                                    <th>N° Cuota</th>
+                                    <th>Forma Pago</th>
+                                    <th>Importe</th>
+                                    <th>Fecha</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for pago in ultimos_pagos %}
+                                <tr>
+                                    <td><strong>{{ pago.numero_cuenta }}</strong></td>
+                                    <td>
+                                        {% if pago.numero_orden_relacionado and pago.numero_orden_relacionado != "N/A" %}
+                                            <span class="badge bg-secondary">{{ pago.numero_orden_relacionado }}</span>
+                                        {% else %}
+                                            <span class="text-muted">N/A</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ pago.afiliado.nombre }} {{ pago.afiliado.apellido }}</td>
+                                    <td>
+                                        {% if pago.numero_cuota_formateado %}
+                                            <span class="badge bg-primary">{{ pago.numero_cuota_formateado }}</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ pago.numero_cuota }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">
+                                            {{ pago.get_forma_pago_display }}
+                                        </span>
+                                    </td>
+                                    <td><strong>${{ pago.importe|floatformat:2 }}</strong></td>
+                                    <td>{{ pago.fecha|date:"d/m/Y" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-muted">
+                                        No hay pagos recientes
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>>
+        </div>
+    </div>
+</div>
+
+<style>
+    .list-group-item {
+        border-radius: 0.25rem !important;
+        margin-bottom: 0.25rem;
+        border: 1px solid rgba(0,0,0,0.05);
+    }
+    .list-group-item.active {
+        background-color: #f8f9fa;
+        color: #495057;
+        border-color: rgba(0,0,0,0.05);
+        font-weight: 500;
+    }
+    .card {
+        border-radius: 0.5rem;
+    }
+    .table th {
+        border-top: none;
+        font-weight: 500;
+        color: #6c757d;
+        background-color: #f8f9fa;
+    }
+    .table td {
+        vertical-align: middle;
+    }
+    .card-header {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+    
+    /* Estilos específicos para el dropdown */
+    .dropdown button {
+        width: 100%;
+        text-align: left;
+        background: none;
+        border: none;
+        padding: 0.75rem 1.25rem;
+    }
+    .dropdown button:focus {
+        outline: none;
+        box-shadow: none;
+    }
+    .dropdown-menu {
+        width: 100%;
+        border: 1px solid rgba(0,0,0,0.05);
+        border-radius: 0.25rem;
+    }
+    
+    /* Estilos para la actualización automática */
+    #ultima-actualizacion {
+        font-size: 0.8rem;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Función para actualizar el dashboard automáticamente
+function actualizarDashboard() {
+    console.log("Actualizando dashboard...");
+    
+    // Mostrar indicador de carga
+    const indicador = document.getElementById('ultima-actualizacion');
+    if (indicador) {
+        indicador.innerHTML = 'Actualizando...';
+    }
+    
+    // Recargar la página después de 30 segundos (30000 ms)
+    setTimeout(function() {
+        location.reload();
+    }, 30000);
+}
+
+// Función para formatear la hora actual
+function obtenerHoraActual() {
+    const ahora = new Date();
+    return ahora.toLocaleTimeString();
+}
+
+// Inicializar cuando el documento esté listo
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Dashboard cargado - Iniciando actualización automática');
+    
+    // Inicializar dropdowns de Bootstrap
+    if (typeof bootstrap !== 'undefined') {
+        var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'));
+        var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+            return new bootstrap.Dropdown(dropdownToggleEl);
+        });
+    }
+    
+    // Iniciar la actualización automática
+    actualizarDashboard();
+    
+    // También puedes actualizar solo partes específicas con AJAX si prefieres
+    // en lugar de recargar toda la página
+});
+
+// Opcional: Si quieres actualizar solo el timestamp cada segundo
+setInterval(function() {
+    const ahora = new Date();
+    document.getElementById('ultima-actualizacion').textContent = 
+        'Última actualización: ' + ahora.toLocaleTimeString();
+}, 1000);
+</script>
+{% endblock %}

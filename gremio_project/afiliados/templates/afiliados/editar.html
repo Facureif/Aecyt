@@ -1,0 +1,222 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Editar Afiliado{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-uppercase">Editar Afiliado</h1>
+        <a href="{% url 'afiliados:listado' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left mr-1"></i> Volver al listado
+        </a>
+    </div>
+
+    <!-- Mensajes de error -->
+    {% if messages %}
+    <div class="mb-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="close" data-dismiss="alert">
+                <span>&times;</span>
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form method="post" action="{% url 'afiliados:editar' afiliado.id %}" id="formEditarAfiliado">
+                {% csrf_token %}
+                
+                <!-- Mostrar número de afiliado como información (no editable) -->
+                <div class="form-group">
+                    <label>Número de Afiliado</label>
+                    <input type="text" class="form-control" readonly
+                        value="{{ afiliado.numero_afiliado }}">
+                    <small class="form-text text-muted">Generado automáticamente a partir del DNI</small>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <!-- Nombre -->
+                        <div class="form-group">
+                            <label>Nombre*</label>
+                            <input type="text" class="form-control" name="nombre" 
+                                value="{{ form.nombre.value|default:afiliado.nombre }}" required>
+                            {% if form.nombre.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.nombre.errors.as_text }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Apellido -->
+                        <div class="form-group">
+                            <label>Apellido*</label>
+                            <input type="text" class="form-control" name="apellido" 
+                                value="{{ form.apellido.value|default:afiliado.apellido }}" required>
+                            {% if form.apellido.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.apellido.errors.as_text }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- DNI -->
+                        <div class="form-group">
+                            <label>DNI*</label>
+                            <input type="text" class="form-control" name="dni" 
+                                value="{{ form.dni.value|default:afiliado.dni }}" required
+                                pattern="[0-9]{7,8}" title="DNI debe tener 7 u 8 dígitos">
+                            {% if form.dni.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.dni.errors.as_text }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Fecha de Nacimiento -->
+                        <div class="form-group">
+                            <label>Fecha de Nacimiento*</label>
+                            <input type="date" class="form-control" name="fecha_nacimiento" 
+                                value="{{ form.fecha_nacimiento.value|default:afiliado.fecha_nacimiento|date:'Y-m-d' }}" required>
+                            {% if form.fecha_nacimiento.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.fecha_nacimiento.errors.as_text }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <!-- Plan -->
+                        <div class="form-group">
+                            <label>Plan*</label>
+                            <select class="form-control" name="plan" required>
+                                <option value="">Seleccionar</option>
+                                {% for plan in planes %}
+                                <option value="{{ plan.id }}" 
+                                    {% if form.plan.value|default:afiliado.plan.id == plan.id %}selected{% endif %}>
+                                    {{ plan.codigo }} - {{ plan.descripcion }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            {% if form.plan.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.plan.errors.as_text }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Email -->
+                        <div class="form-group">
+                            <label>Email*</label>
+                            <input type="email" class="form-control" name="email" 
+                                value="{{ form.email.value|default:afiliado.email }}" required>
+                            {% if form.email.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.email.errors.as_text }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Domicilio -->
+                        <div class="form-group">
+                            <label>Domicilio*</label>
+                            <input type="text" class="form-control" name="domicilio" 
+                                value="{{ form.domicilio.value|default:afiliado.domicilio }}" required>
+                            {% if form.domicilio.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.domicilio.errors.as_text }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Teléfono -->
+                        <div class="form-group">
+                            <label>Teléfono*</label>
+                            <input type="tel" class="form-control" name="telefono" 
+                                value="{{ form.telefono.value|default:afiliado.telefono }}" required>
+                            {% if form.telefono.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.telefono.errors.as_text }}
+                                </div>
+                            {% endif %}
+                        </div>
+                         <div class="form-group form-check">
+                            <input type="checkbox" class="form-check-input" name="activo" id="id_activo" 
+                                {% if form.activo.value|default:afiliado.activo %}checked{% endif %}>
+                            <label class="form-check-label" for="id_activo">Activo</label>
+                        </div>
+
+                    </div>
+                </div>
+                <div class="form-group mt-4">
+                    <button type="submit" class="btn btn-primary" id="btnGuardar">
+                        <i class="fas fa-save mr-1"></i> Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    $('#formEditarAfiliado').on('submit', function(e) {
+        e.preventDefault();
+        var form = $(this);
+        var submitBtn = $('#btnGuardar');
+        
+        submitBtn.prop('disabled', true);
+        submitBtn.html('<i class="fas fa-spinner fa-spin mr-1"></i> Guardando...');
+        
+        // Limpiar errores anteriores
+        $('.alert').remove();
+        $('.is-invalid').removeClass('is-invalid');
+        $('.invalid-feedback').remove();
+        
+        $.ajax({
+            type: form.attr('method'),
+            url: form.attr('action'),
+            data: form.serialize(),
+            dataType: 'json',
+            success: function(response) {
+                if(response.success) {
+                    window.location.href = response.redirect;
+                } else {
+                    // Recargar para mostrar mensajes del servidor
+                    window.location.reload();
+                }
+            },
+            error: function(xhr) {
+                submitBtn.prop('disabled', false);
+                submitBtn.html('<i class="fas fa-save mr-1"></i> Guardar Cambios');
+                
+                try {
+                    var response = JSON.parse(xhr.responseText);
+                    if(response.html) {
+                        // Reemplazar el formulario si el servidor nos envía HTML actualizado
+                        $('#formEditarAfiliado').replaceWith(
+                            $(response.html).find('#formEditarAfiliado')
+                        );
+                    } else if(response.errors) {
+                        // Mostrar errores de validación
+                        // for (var field in response.errors) {
+                        //     var input = $('[name="' + field + '"]');
+                        //     input.addClass('is-invalid');
+                        //     input.after('<div class="invalid-feedback d-block">' + 
+                        //         response.errors[field][0].message + '</div>');
+                        // }
+                    }
+                } catch (e) {
+                    alert('Error al procesar la respuesta del servidor');
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
